@@ -195,12 +195,24 @@ def create_rectify_node(
                 plugin="image_proc::DebayerNode",
                 name="cam_tool_left_debayer_node",
                 namespace=cam_tool_left_str,
+                parameters=[
+                    {
+                        f"qos_overrides./{cam_tool_left_str}/image_color.publisher.reliability": "best_effort",
+                        f"qos_overrides./{cam_tool_left_str}/image_mono.publisher.reliability": "best_effort",
+                    }
+                ],
             ),
             ComposableNode(
                 package="image_proc",
                 plugin="image_proc::DebayerNode",
                 name="cam_tool_right_debayer_node",
                 namespace=cam_tool_right_str,
+                parameters=[
+                    {
+                        f"qos_overrides./{cam_tool_right_str}/image_color.publisher.reliability": "best_effort",
+                        f"qos_overrides./{cam_tool_right_str}/image_mono.publisher.reliability": "best_effort",
+                    }
+                ],
             ),
         ],
         arguments=["--ros-args", "--log-level", "info"],
