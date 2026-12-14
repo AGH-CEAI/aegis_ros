@@ -197,8 +197,8 @@ def create_rectify_node(
                 namespace=cam_tool_left_str,
                 parameters=[
                     {
-                        f"qos_overrides./{cam_tool_left_str}/image_color.publisher.reliability": "reliable",
-                        f"qos_overrides./{cam_tool_left_str}/image_mono.publisher.reliability": "reliable",
+                        f"qos_overrides./{cam_tool_left_str}/image_color.publisher.reliability": "best_effort",
+                        f"qos_overrides./{cam_tool_left_str}/image_mono.publisher.reliability": "best_effort",
                     }
                 ],
             ),
@@ -209,8 +209,8 @@ def create_rectify_node(
                 namespace=cam_tool_right_str,
                 parameters=[
                     {
-                        f"qos_overrides./{cam_tool_right_str}/image_color.publisher.reliability": "reliable",
-                        f"qos_overrides./{cam_tool_right_str}/image_mono.publisher.reliability": "reliable",
+                        f"qos_overrides./{cam_tool_right_str}/image_color.publisher.reliability": "best_effort",
+                        f"qos_overrides./{cam_tool_right_str}/image_mono.publisher.reliability": "best_effort",
                     }
                 ],
             ),
