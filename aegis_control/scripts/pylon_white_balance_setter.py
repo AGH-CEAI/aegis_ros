@@ -69,7 +69,10 @@ class PylonWhiteBalanceSetter(Node):
         """Set white balance for all configured cameras"""
         for cam_name in self.camera_names:
             if cam_name in self.config:
-                wb_value = self.config[cam_name].get(
+                cam_params = self.config[cam_name].get(
+                    "ros__parameters", self.config[cam_name]
+                )
+                wb_value = cam_params.get(
                     "white_balance_auto", WhiteBalanceMode.CONTINUOUS
                 )
                 self.get_logger().info(
