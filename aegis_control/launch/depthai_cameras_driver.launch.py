@@ -60,6 +60,32 @@ class DepthAIConfig:
         self.cam_tool_pitch = LaunchConfiguration("cam_tool_pitch", default="1.5701")
         self.cam_tool_yaw = LaunchConfiguration("cam_tool_yaw", default="0")
 
+        # Camera scene front (the extra one)
+        self.cam_scene_front_name = LaunchConfiguration(
+            "cam_scene_front_name", default="cam_scene_front"
+        )
+        self.cam_scene_front_model = LaunchConfiguration(
+            "cam_scene_front_model", default="OAK-D-S2"
+        )
+        self.cam_scene_front_parent_frame = LaunchConfiguration(
+            "cam_scene_front_parent_frame", default="cell"
+        )
+        self.cam_scene_front_base_frame = LaunchConfiguration(
+            "cam_scene_front_base_frame", default="cam_scene_front_frame"
+        )
+        self.cam_scene_front_x = LaunchConfiguration("cam_scene_front_x", default="0.0")
+        self.cam_scene_front_y = LaunchConfiguration("cam_scene_front_y", default="1.0")
+        self.cam_scene_front_z = LaunchConfiguration("cam_scene_front_z", default="0.3")
+        self.cam_scene_front_roll = LaunchConfiguration(
+            "cam_scene_front_roll", default="1.5708"
+        )
+        self.cam_scene_front_pitch = LaunchConfiguration(
+            "cam_scene_front_pitch", default="0.20"
+        )
+        self.cam_scene_front_yaw = LaunchConfiguration(
+            "cam_scene_front_yaw", default="3.1415"
+        )
+
     def _modify_config(self, enable_nn: bool) -> None:
         # TODO(issue#31) Fix YOLO configuration not being applied correctly
         package_share_path = Path(get_package_share_directory("aegis_control"))
@@ -113,6 +139,7 @@ def launch_setup(context: LaunchContext) -> list[Node]:
     cfg = DepthAIConfig()
     cam_scene_name = cfg.cam_scene_name.perform(context)
     cam_tool_name = cfg.cam_tool_name.perform(context)
+    cam_scene_front_name = cfg.cam_scene_front_name.perform(context)
 
     # TODO(issue#23): Investigate the necessity of tf parameters
     tf_params_cam_scene = {
@@ -144,6 +171,22 @@ def launch_setup(context: LaunchContext) -> list[Node]:
             "i_tf_cam_roll": cfg.cam_tool_roll.perform(context),
             "i_tf_cam_pitch": cfg.cam_tool_pitch.perform(context),
             "i_tf_cam_yaw": cfg.cam_tool_yaw.perform(context),
+        }
+    }
+
+    tf_params_cam_scene_front = {
+        "camera": {
+            "i_publish_tf_from_calibration": False,
+            "i_tf_tf_prefix": cam_scene_front_name,
+            "i_tf_camera_model": cfg.cam_scene_front_model,
+            "i_tf_parent_frame": cfg.cam_scene_front_parent_frame.perform(context),
+            "i_tf_base_frame": cfg.cam_scene_front_base_frame.perform(context),
+            "i_tf_cam_pos_x": cfg.cam_scene_front_x.perform(context),
+            "i_tf_cam_pos_y": cfg.cam_scene_front_y.perform(context),
+            "i_tf_cam_pos_z": cfg.cam_scene_front_z.perform(context),
+            "i_tf_cam_roll": cfg.cam_scene_front_roll.perform(context),
+            "i_tf_cam_pitch": cfg.cam_scene_front_pitch.perform(context),
+            "i_tf_cam_yaw": cfg.cam_scene_front_yaw.perform(context),
         }
     }
 
@@ -194,7 +237,17 @@ def launch_setup(context: LaunchContext) -> list[Node]:
         cfg.cam_params_path,
         log_level,
     )
+    camera_scene_front_node = create_camera_node(
+        cfg.mock_hardware,
+        cam_scene_front_name,
+        tf_params_cam_scene_front,
+        cfg.cam_params_path,
+        log_level,
+    )
     rectify_scene_node = create_rectify_node(cfg.mock_hardware, cam_scene_name, "/rgb")
+    rectify_scene_front_node = create_rectify_node(
+        cfg.mock_hardware, cam_scene_front_name, "/rgb"
+    )
     rectify_tool_right_node = create_rectify_node(
         cfg.mock_hardware, cam_tool_name, "/right"
     )
@@ -228,7 +281,9 @@ def launch_setup(context: LaunchContext) -> list[Node]:
     return [
         camera_scene_node,
         camera_tool_node,
+        camera_scene_front_node,
         rectify_scene_node,
+        rectify_scene_front_node,
         rectify_tool_right_node,
         rectify_tool_left_node,
         # spatial_bb_node,
