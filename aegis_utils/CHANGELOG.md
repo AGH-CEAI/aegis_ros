@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* `target_box_hologram`: the requested pose of the `ReacherEnv` target box drawn on the scene camera image and in RViz, with the measured correction for the operator.
 * [PR-146](https://github.com/AGH-CEAI/aegis_ros/pull/146) - Tee form T-Pusher ArUco scripts.
 * [PR-146](https://github.com/AGH-CEAI/aegis_ros/pull/146) - Admittance calibration scripts.
 
