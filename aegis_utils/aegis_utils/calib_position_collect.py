@@ -166,8 +166,9 @@ def collect(node: CalibPositionsCollector, path: Path) -> None:
                 if command == "s":
                     print("Collecting stable joint positions...")
                 current = node.get_current_positions(require_still=command == "s")
+                current = {name: round(value, 4) for name, value in current.items()}
                 for name, value in current.items():
-                    print(f"{name}: {value:.6f} rad")
+                    print(f"{name}: {value:.4f} rad")
                 if command == "p":
                     continue
                 duplicate = next(

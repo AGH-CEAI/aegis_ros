@@ -13,6 +13,7 @@ setup(
             f"share/{package_name}/config",
             [
                 "config/cam_scene.yaml",
+                "config/cam_scene_front.yaml",
                 "config/cam_tool_front.yaml",
                 "config/cam_tool_right.yaml",
                 "config/cam_tool_left.yaml",
