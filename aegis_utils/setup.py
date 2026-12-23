@@ -18,6 +18,7 @@ setup(
                 "config/cam_tool_left.yaml",
                 "config/charuco_board.yaml",
                 "config/scene_extrinsics.yaml",
+                "config/scene_intrinsics.yaml",
             ],
         ),
         (f"share/{package_name}/launch", ["launch/target_box_hologram.launch.py"]),

@@ -1,7 +1,7 @@
 """
 Shows the operator where to put the `ReacherEnv` target box, and how far off the real one is.
 
-Draws the outline of the requested box pose on the rectified scene camera image, measures the red box
+Draws the outline of the requested box pose on the scene camera image, measures the red box
 in the same image and prints the correction. RViz gets the drawn image and the box as a marker.
 
 The requested pose comes from aegis_gym over UDP (`eval.py --target-seeds`, which waits for the operator
@@ -26,7 +26,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from scipy.spatial.transform import Rotation
-from sensor_msgs.msg import CameraInfo, Image
+from sensor_msgs.msg import Image
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
@@ -36,6 +36,7 @@ from aegis_utils.target_box_geometry import (
     Camera,
     PlanarPose,
     box_corners,
+    cropped_intrinsics,
     fit_box,
     project,
     red_blob,
@@ -53,8 +54,7 @@ class TargetBoxHologram(Node):
         super().__init__("target_box_hologram")
         p = self.declare_parameter
         self._seed = p("seed", 0).value
-        image_topic = p("image_topic", "/cam_scene/rgb/image_rect").value
-        info_topic = p("camera_info_topic", "/cam_scene/rgb/camera_info").value
+        image_topic = p("image_topic", "/cam_scene/rgb/image_raw").value
         self._base_frame = p("base_frame", "base_link").value
         self._cam_frame = p(
             "camera_frame", "cam_scene_rgb_camera_optical_frame_cal"
@@ -63,6 +63,16 @@ class TargetBoxHologram(Node):
         self._extrinsics_file = p(
             "extrinsics_file", str(share / "config" / "scene_extrinsics.yaml")
         ).value
+        # not the CameraInfo topic: for the cropped image (`i_width`, `i_height`) the driver scales the
+        # intrinsics as if the image were resized (focal length 569 px instead of 1035 px)
+        intrinsics_file = p(
+            "intrinsics_file", str(share / "config" / "scene_intrinsics.yaml")
+        ).value
+        with open(intrinsics_file) as f:
+            intrinsics = yaml.safe_load(f)
+        self._full_size = (intrinsics["image_width"], intrinsics["image_height"])
+        self._full_K = np.reshape(intrinsics["camera_matrix"]["data"], (3, 3))
+        self._distortion = np.array(intrinsics["distortion_coefficients"]["data"])
         # the sim table top is at z = 0.818 - 0.821 m in base_link (aegis_gym env.yaml)
         self._table_z = p("table_top_z", -0.003).value
         self._size = tuple(p("box_size", list(BOX_SIZE)).value)
@@ -70,7 +80,7 @@ class TargetBoxHologram(Node):
         self._tol_yaw = math.radians(p("tolerance_deg", 2.0).value)
 
         self._bridge = CvBridge()
-        self._K: np.ndarray | None = None
+        self._maps: tuple[np.ndarray, np.ndarray] | None = None
         self._T_base_cam: np.ndarray | None = None
         self._history: deque[PlanarPose] = deque(maxlen=10)
 
@@ -84,7 +94,6 @@ class TargetBoxHologram(Node):
         self._marker_pub = self.create_publisher(MarkerArray, "~/markers", latched)
         self._image_pub = self.create_publisher(Image, "~/image", 1)
         self._measured_pub = self.create_publisher(PoseStamped, "~/measured_pose", 10)
-        self.create_subscription(CameraInfo, info_topic, self._on_info, 1)
         self.create_subscription(
             Image, image_topic, self._on_image, qos_profile_sensor_data
         )
@@ -137,9 +146,14 @@ class TargetBoxHologram(Node):
                 continue
             self._set_target(pose, label)
 
-    def _on_info(self, msg: CameraInfo) -> None:
-        # image_rect is undistorted: its intrinsics are the projection matrix, not K
-        self._K = np.array(msg.p, dtype=float).reshape(3, 4)[:, :3]
+    def _undistort(self, img: np.ndarray) -> np.ndarray:
+        size = (img.shape[1], img.shape[0])
+        if self._maps is None or self._maps[0].shape != img.shape[:2]:
+            self._K = cropped_intrinsics(self._full_K, self._full_size, size)
+            self._maps = cv2.initUndistortRectifyMap(
+                self._K, self._distortion, None, self._K, size, cv2.CV_32FC1
+            )
+        return cv2.remap(img, *self._maps, cv2.INTER_LINEAR)
 
     def _camera(self) -> Camera:
         if self._T_base_cam is None:
@@ -205,10 +219,8 @@ class TargetBoxHologram(Node):
         return PlanarPose(float(x), float(y), yaw_difference(float(yaw), 0.0)), ""
 
     def _on_image(self, msg: Image) -> None:
-        if self._K is None:
-            return
+        img = self._undistort(self._bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8"))
         cam = self._camera()
-        img = self._bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8").copy()
         measured, problem = self._measure(img, cam)
         if measured is None:
             color, lines = RED, [problem]

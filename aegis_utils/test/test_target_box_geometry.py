@@ -8,6 +8,7 @@ from aegis_utils.target_box_geometry import (
     MAX_YAW,
     Camera,
     PlanarPose,
+    cropped_intrinsics,
     fit_box,
     red_blob,
     seeded_target,
@@ -66,3 +67,11 @@ def test_seeded_targets_stay_in_the_spawn_area():
 
 def test_yaw_difference_ignores_half_turns():
     assert yaw_difference(math.radians(179), 0.0) == pytest.approx(math.radians(-1))
+
+
+def test_cropping_moves_only_the_principal_point():
+    K = cropped_intrinsics(
+        [[1035.0, 0, 623.9], [0, 1034.0, 377.0], [0, 0, 1]], (1280, 720), (704, 704)
+    )
+    assert K[0].tolist() == pytest.approx([1035.0, 0.0, 335.9])
+    assert K[1].tolist() == pytest.approx([0.0, 1034.0, 369.0])

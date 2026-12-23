@@ -32,6 +32,14 @@ class Camera(NamedTuple):
     T_base_cam: np.ndarray  # [4, 4] pose of the optical frame in the base frame
 
 
+def cropped_intrinsics(K: np.ndarray, full_size, size) -> np.ndarray:
+    """`K` of the `full_size` (width, height) image for its centred crop of `size`."""
+    K = np.array(K, dtype=float)
+    K[0, 2] -= (full_size[0] - size[0]) / 2
+    K[1, 2] -= (full_size[1] - size[1]) / 2
+    return K
+
+
 def _lowbias32(x: int) -> int:
     x ^= x >> 16
     x = (x * 0x7FEB352D) & _MASK_32
