@@ -33,6 +33,7 @@ setup(
     license="Apache-2.0",
     entry_points={
         "console_scripts": [
+            "calib_positions_collect = aegis_utils.calib_position_collect:main",
             "calib_data_collect = aegis_utils.calib_data_collect:main",
             "calib_intrinsics = aegis_utils.calib_intrinsics:main",
             "calib_extrinsics = aegis_utils.calib_extrinsics:main",
