@@ -42,6 +42,10 @@ def launch_setup(context: LaunchContext) -> list[Node]:
     admittance_max_accel_lin = float(
         LaunchConfiguration("admittance_max_accel_lin", default="0.0").perform(context)
     )
+    # [px] of the square images sent to aegis_gym, as the policy was trained (`image_resolution`).
+    target_image_size = int(
+        LaunchConfiguration("target_image_size", default="64").perform(context)
+    )
     # MoveIt executes trajectories through this controller; AdmittanceService.Disable() restores it.
     # The scaled JTC does not work on mock hardware.
     fallback_controller = (
@@ -61,6 +65,8 @@ def launch_setup(context: LaunchContext) -> list[Node]:
                     "base_frame": "world",
                     "topic_wrench": "/net_ft_sensor_broadcaster/wrench",
                     "topics_history_depth": 1,
+                    "target_image_width": target_image_size,
+                    "target_image_height": target_image_size,
                     "admittance_fallback_controller": fallback_controller,
                     # Tuned for aegis_gym policy rate of 25 Hz: one StepTCP call per 40 ms.
                     # Per-call limits scale with the rate (0.004 m/step = 0.1 m/s).
