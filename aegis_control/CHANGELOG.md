@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* [PR-153](https://github.com/AGH-CEAI/aegis_ros/pull/153) - Explicitly set `best_effort` publisher QoS override on `image_color` and `image_mono` for both Basler `image_proc::DebayerNode` components in `pylon_cameras_driver.launch.py`.
 * [PR-152](https://github.com/AGH-CEAI/aegis_ros/pull/152) - Switched Basler tool cameras (`cam_tool_left`, `cam_tool_right`) in `pylon_cameras.yaml` from continuous auto white balance and continuous auto brightness (`white_balance_auto: 2`, `brightness_continuous: true`) to one-shot startup calibration (`white_balance_auto: 1`, `brightness_continuous: false`).
 * [PR-130](https://github.com/AGH-CEAI/aegis_ros/pull/130) - New ruff formatting.
 * [PR-127](https://github.com/AGH-CEAI/aegis_ros/pull/127) - Camera drivers can now be skipped in `start_drivers.launch.py` via the `disable_cameras` argument.

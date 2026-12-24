@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* [PR-153](https://github.com/AGH-CEAI/aegis_ros/pull/153) -`RobotReadService`: switched camera image subscriptions (`cam_scene`, `cam_tool_left`, `cam_tool_right`) to `rclcpp::SensorDataQoS().keep_last(topics_history_depth)` (`best_effort`) to avoid retransmission buildup and stay compatible with both `best_effort` and `reliable` camera publishers.
 * [PR-130](https://github.com/AGH-CEAI/aegis_ros/pull/130) - New ruff formatting.
 * [PR-125](https://github.com/AGH-CEAI/aegis_ros/pull/125) - Client: Reordered the joints to match simulation joints order.
 * [PR-125](https://github.com/AGH-CEAI/aegis_ros/pull/125) - Client: Changed cameras names and introduced StrEnums for all literals.
