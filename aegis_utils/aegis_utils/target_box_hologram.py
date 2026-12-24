@@ -198,7 +198,8 @@ class TargetBoxHologram(Node):
         text.pose.orientation.w = 1.0
         text.scale.z = 0.03
         text.color.r = text.color.g = text.color.b = text.color.a = 1.0
-        text.text = self._label
+        # RViz draws the spaces of a text marker far too wide
+        text.text = self._label.replace(", ", "\n").replace(" ", ":")
         return MarkerArray(markers=[box, text])
 
     def _measure(self, img: np.ndarray, cam: Camera) -> tuple[PlanarPose | None, str]:
