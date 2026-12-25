@@ -30,14 +30,15 @@ RobotReadServiceImpl::RobotReadServiceImpl(std::shared_ptr<rclcpp::Node> node)
   joint_state_sub_ = node_->create_subscription<sensor_msgs::msg::JointState>(
       node_->get_parameter("topic_joints").as_string(), node_->get_parameter("topics_history_depth").as_int(),
       std::bind(&RobotReadServiceImpl::JointStateSubCb, this, std::placeholders::_1));
+  const auto image_qos = rclcpp::SensorDataQoS().keep_last(node_->get_parameter("topics_history_depth").as_int());
   image_scene_sub_ = node_->create_subscription<sensor_msgs::msg::Image>(
-      node_->get_parameter("topic_camera_scene").as_string(), node_->get_parameter("topics_history_depth").as_int(),
+      node_->get_parameter("topic_camera_scene").as_string(), image_qos,
       std::bind(&RobotReadServiceImpl::ImageSceneSubCb, this, std::placeholders::_1));
   image_right_sub_ = node_->create_subscription<sensor_msgs::msg::Image>(
-      node_->get_parameter("topic_camera_right").as_string(), node_->get_parameter("topics_history_depth").as_int(),
+      node_->get_parameter("topic_camera_right").as_string(), image_qos,
       std::bind(&RobotReadServiceImpl::ImageRightSubCb, this, std::placeholders::_1));
   image_left_sub_ = node_->create_subscription<sensor_msgs::msg::Image>(
-      node_->get_parameter("topic_camera_left").as_string(), node_->get_parameter("topics_history_depth").as_int(),
+      node_->get_parameter("topic_camera_left").as_string(), image_qos,
       std::bind(&RobotReadServiceImpl::ImageLeftSubCb, this, std::placeholders::_1));
 
   tcp_frame_ = node_->get_parameter("tcp_frame").as_string();
