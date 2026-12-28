@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 import argparse
-import glob
+from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
@@ -11,6 +13,7 @@ from scipy.spatial.transform import Rotation
 
 CAMERA_CONFIG = {
     "scene": {},
+    "scene_front": {},
     "tool_front_right": {},
     "tool_front_left": {},
     "tool_right": {},
@@ -74,7 +77,7 @@ def parse_args() -> argparse.Namespace:
         type=str,
         required=True,
         choices=CAMERA_CONFIG.keys(),
-        help="Which camera: scene, tool_front_right, tool_front_left, tool_right, tool_left",
+        help="Which camera: scene, scene_front, tool_front_right, tool_front_left, tool_right, tool_left",
     )
     parser.add_argument(
         "-p",
@@ -87,11 +90,16 @@ def parse_args() -> argparse.Namespace:
 
 
 def get_latest_folder(base_path: Path, camera: str) -> Path | None:
-    folders = glob.glob(str(base_path / f"{camera}_*"))
-    if not folders:
-        return None
-    latest_folder = max(folders)
-    return Path(latest_folder)
+    folders = []
+    for path in base_path.glob(f"{camera}_??-??-??_??-??-??"):
+        if not path.is_dir():
+            continue
+        try:
+            datetime.strptime(path.name.removeprefix(f"{camera}_"), "%y-%m-%d_%H-%M-%S")
+        except ValueError:
+            continue  # Ignore directories without a valid session timestamp.
+        folders.append(path)
+    return max(folders, default=None)
 
 
 def calibrate_extrinsics(
@@ -111,25 +119,24 @@ def calibrate_extrinsics(
     )
     board.setLegacyPattern(True)
 
-    image_paths = sorted(data_path.glob("*_image_*.png"))
-    tcp_paths = sorted(data_path.glob("*_tcp_*.yaml"))
+    image_paths = sorted(data_path.glob(f"{cam_name}_image_*.png"))
     intrinsics_path = data_path / f"{cam_name}_intrinsics.yaml"
     extrinsics_path = data_path / f"{cam_name}_extrinsics.yaml"
 
     if not image_paths:
         print(f"No images found in {data_path}")
         return
-    if not tcp_paths:
-        print(f"No TCP poses found in {data_path}")
-        return
     if not intrinsics_path.is_file():
-        print(f"Intrinsics file not found in {intrinsics_path}")
-        return
-    if len(image_paths) != len(tcp_paths):
-        print(
-            f"Number of images ({len(image_paths)}) and TCP poses ({len(tcp_paths)}) do not match!"
-        )
+        config_dir = Path.home() / "ceai_ws/src/aegis_ros/aegis_utils/config"
+        fallback_path = config_dir / intrinsics_path.name
+        if not fallback_path.is_file():
+            print(
+                f"Intrinsics file not found. Checked {intrinsics_path} and {fallback_path}"
+            )
+            return
+        intrinsics_path = fallback_path
 
+    print(f"Loading intrinsics from {intrinsics_path}")
     camera_matrix, dist_coeffs = load_intrinsics(intrinsics_path)
 
     base2tcp_list_R = []
@@ -141,7 +148,15 @@ def calibrate_extrinsics(
 
     valid_views = 0
 
-    for image_path, tcp_path in zip(image_paths, tcp_paths):
+    for image_path in image_paths:
+        index = image_path.stem.removeprefix(f"{cam_name}_image_")
+        if not index.isdecimal():
+            print(f"Invalid image index: {image_path.name}. Skipping.")
+            continue
+        tcp_path = data_path / f"{cam_name}_tcp_{index}.yaml"
+        if not tcp_path.is_file():
+            print(f"Missing {tcp_path.name}. Skipping {image_path.name}.")
+            continue
         transforms = process_view(
             image_path, tcp_path, board, aruco_dict, camera_matrix, dist_coeffs
         )
@@ -163,7 +178,7 @@ def calibrate_extrinsics(
         print("Not enough valid views for calibration")
         return
 
-    if cam_name == "scene":
+    if cam_name in ("scene", "scene_front"):
         calib_data = calibrate_eye_to_hand(
             tcp2base_list_R, tcp2base_list_t, cam2target_list_R, cam2target_list_t
         )
@@ -206,18 +221,10 @@ def process_view(
     camera_matrix: np.ndarray,
     dist_coeffs: np.ndarray,
 ) -> ViewTransforms | None:
-    try:
-        image_idx = int(image_path.stem.split("_")[-1])
-        tcp_idx = int(tcp_path.stem.split("_")[-1])
-    except ValueError:
-        print(f"Invalid index in filenames: {image_path}, {tcp_path}\nSkipping")
-        return None
-
-    if image_idx != tcp_idx:
-        print(f"Index mismatch: {image_path} vs {tcp_path}\nSkipping")
-        return None
-
     img = cv2.imread(str(image_path))
+    if img is None:
+        print(f"Cannot read {image_path}. Skipping.")
+        return None
     img_gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     corners, ids, _ = cv2.aruco.detectMarkers(img_gray, aruco_dict)
 
@@ -229,16 +236,26 @@ def process_view(
         corners, ids, img_gray, board
     )
 
-    if retval < 4:
+    if retval < 4 or charuco_ids is None or charuco_corners is None:
         print(f"Not enough Charuco corners detected in view {image_path}\nSkipping")
         return None
 
-    valid, rvec, tvec = cv2.aruco.estimatePoseBoard(
-        charuco_corners, charuco_ids, board, camera_matrix, dist_coeffs, None, None
+    object_points = board.getChessboardCorners()[charuco_ids.ravel()]
+    if np.linalg.matrix_rank(object_points - object_points[0]) < 2:
+        print(f"Collinear ChArUco corners in {image_path}. Skipping.")
+        return None
+
+    valid, rvec, tvec = cv2.solvePnP(
+        object_points, charuco_corners, camera_matrix, dist_coeffs
     )
 
-    if not valid:
+    if not valid or not np.isfinite(rvec).all() or not np.isfinite(tvec).all():
         print(f"Could not estimate pose for {image_path}\nSkipping")
+        return None
+
+    R_cam2target, _ = cv2.Rodrigues(rvec)
+    if np.any(object_points @ R_cam2target[2] + tvec.ravel()[2] <= 0):
+        print(f"Board behind the camera in {image_path}. Skipping.")
         return None
 
     tcp_pos, tcp_ori = load_tcp(tcp_path)
@@ -249,7 +266,6 @@ def process_view(
     R_tcp2base = R_base2tcp.T
     t_tcp2base = -R_base2tcp.T @ t_base2tcp
 
-    R_cam2target, _ = cv2.Rodrigues(rvec)
     t_cam2target = tvec.reshape(3, 1)
 
     return ViewTransforms(
@@ -262,7 +278,62 @@ def load_tcp(tcp_path: Path) -> tuple[np.ndarray, np.ndarray]:
         data = yaml.safe_load(f)
     pos = np.array(data["tcp_pose"]["position"], dtype=float)
     ori = np.array(data["tcp_pose"]["orientation"], dtype=float)
+    if pos.shape != (3,) or not np.isfinite(pos).all():
+        raise ValueError(f"Invalid TCP position in {tcp_path}")
+    if ori.shape != (4,) or not np.isfinite(ori).all() or np.linalg.norm(ori) == 0:
+        raise ValueError(f"Invalid TCP quaternion in {tcp_path}")
     return pos, ori
+
+
+def check_motion_diversity(rotations: list[np.ndarray]) -> None:
+    # A common rotation axis leaves one translation component unconstrained.
+    differences = np.vstack([rotation - rotations[0] for rotation in rotations])
+    if np.linalg.matrix_rank(differences, tol=1e-6) < 3:
+        raise ValueError(
+            "Insufficient rotation diversity. Use at least two distinct axes."
+        )
+
+
+def validate_eye_to_hand(
+    T_base2cam: np.ndarray,
+    tcp2base_list_R: list[np.ndarray],
+    tcp2base_list_t: list[np.ndarray],
+    cam2target_list_R: list[np.ndarray],
+    cam2target_list_t: list[np.ndarray],
+) -> None:
+    if not np.isfinite(T_base2cam).all():
+        raise ValueError("Non-finite camera transform.")
+    rotation = T_base2cam[:3, :3]
+    if not np.allclose(
+        rotation.T @ rotation, np.eye(3), atol=1e-6, rtol=0
+    ) or not np.isclose(np.linalg.det(rotation), 1.0, atol=1e-6, rtol=0):
+        raise ValueError("Invalid camera rotation.")
+
+    # The board is rigidly attached to the TCP in every view.
+    poses = np.stack(
+        [
+            make_homogeneous(R_tb, t_tb) @ T_base2cam @ make_homogeneous(R_ct, t_ct)
+            for R_tb, t_tb, R_ct, t_ct in zip(
+                tcp2base_list_R,
+                tcp2base_list_t,
+                cam2target_list_R,
+                cam2target_list_t,
+                strict=True,
+            )
+        ]
+    )
+    translations = poses[:, :3, 3]
+    offsets = translations - translations.mean(axis=0)
+    translation_rms = np.sqrt(np.mean(np.sum(offsets**2, axis=1)))
+    rotations = Rotation.from_matrix(poses[:, :3, :3])
+    angles = (rotations.mean().inv() * rotations).magnitude()
+    rotation_rms = np.sqrt(np.mean(angles**2))
+    if not np.isfinite([translation_rms, rotation_rms]).all():
+        raise ValueError("Non-finite board pose residuals.")
+    print(
+        f"Board pose RMS relative to TCP: {translation_rms * 1000:.2f} mm, "
+        f"{np.degrees(rotation_rms):.3f} deg"
+    )
 
 
 def calibrate_eye_to_hand(
@@ -271,6 +342,8 @@ def calibrate_eye_to_hand(
     cam2target_list_R: list[np.ndarray],
     cam2target_list_t: list[np.ndarray],
 ) -> dict[str, list[list[float]]]:
+    check_motion_diversity(tcp2base_list_R)
+    check_motion_diversity(cam2target_list_R)
     R_base2cam, t_base2cam = cv2.calibrateHandEye(
         tcp2base_list_R,
         tcp2base_list_t,
@@ -280,10 +353,17 @@ def calibrate_eye_to_hand(
     )
 
     T_base2cam = make_homogeneous(R_base2cam, t_base2cam)
+    validate_eye_to_hand(
+        T_base2cam,
+        tcp2base_list_R,
+        tcp2base_list_t,
+        cam2target_list_R,
+        cam2target_list_t,
+    )
     T_cam2base = np.linalg.inv(T_base2cam)
 
-    print("Transformation matrix (base to camera):\n", T_base2cam)
-    print("Transformation matrix (camera to base):\n", T_cam2base)
+    print("Camera pose in base frame:\n", T_base2cam)
+    print("Base pose in camera frame:\n", T_cam2base)
 
     calib_data = {
         "T_base2cam": T_base2cam.tolist(),

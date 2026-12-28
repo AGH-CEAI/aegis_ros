@@ -1,0 +1,21 @@
+# Manufacturer-provided calibration data from the ROS 2 CameraInfo topic /cam_scene_front/rgb/camera_info.
+image_width: 1280
+image_height: 720
+camera_name: scene_front
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [1036.52001953125, 0.0, 621.5656127929688, 0.0, 1036.1497802734375, 363.4732666015625, 0.0, 0.0, 1.0]
+distortion_model: rational_polynomial
+distortion_coefficients:
+  rows: 1
+  cols: 8
+  data: [18.025407791137695, -168.58050537109375, 0.0003930484235752374, -0.0003030645311810076, 403.01251220703125, 17.711360931396484, -166.48452758789062, 398.45068359375]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [1036.52001953125, 0.0, 621.5656127929688, 0.0, 0.0, 1036.1497802734375, 363.4732666015625, 0.0, 0.0, 0.0, 1.0, 0.0]

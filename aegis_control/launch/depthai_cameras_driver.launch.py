@@ -196,6 +196,9 @@ def launch_setup(context: LaunchContext) -> list[Node]:
         "cam_scene_rgb": Path(
             "~/ceai_ws/src/aegis_ros/aegis_utils/config/scene_extrinsics.yaml"
         ).expanduser(),
+        "cam_scene_front_rgb": Path(
+            "~/ceai_ws/src/aegis_ros/aegis_utils/config/scene_front_extrinsics.yaml"
+        ).expanduser(),
         "cam_tool_front_right": Path(
             "~/ceai_ws/src/aegis_ros/aegis_utils/config/tool_front_right_extrinsics.yaml"
         ).expanduser(),
@@ -264,6 +267,12 @@ def launch_setup(context: LaunchContext) -> list[Node]:
         "base_link",
         "cam_scene_rgb",
     )
+    static_tf_scene_front_node = create_static_tf_node(
+        files_missing,
+        calibration_extrinsics_paths,
+        "base_link",
+        "cam_scene_front_rgb",
+    )
     static_tf_tool_front_right_node = create_static_tf_node(
         files_missing,
         calibration_extrinsics_paths,
@@ -289,6 +298,7 @@ def launch_setup(context: LaunchContext) -> list[Node]:
         # spatial_bb_node,
         # point_cloud_node,
         static_tf_scene_node,
+        static_tf_scene_front_node,
         static_tf_tool_front_right_node,
         static_tf_tool_front_left_node,
     ]
