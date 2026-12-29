@@ -9,12 +9,15 @@ This tool captures images from a specified camera as the robot moves through a s
 
 ### Supported camera names:
 - `scene`
+- `scene_front`
 - `tool_front_right`
 - `tool_front_left`
 - `tool_right`
 - `tool_left`
 
 ### Example usage:
+Use `ros2 run aegis_utils calib_positions_collect -c scene_front` to record joint positions. Add `--dry-run` to `calib_data_collect` to check the positions file and camera without moving the robot.
+
 To gather calibration data, specify the camera using the `-c` argument. For example:
 ```bash
 ros2 run aegis_utils calib_data_collect -c tool_front_right
@@ -22,7 +25,7 @@ ros2 run aegis_utils calib_data_collect -c tool_front_right
 
 By default, the collected images and TCP poses are saved to:
 
-`~/ceai_ws/calibration_data/`
+`~/ceai_ws/calib_data/`
 
 You can optionally specify a custom path and folder name using the `-p` argument. For example:
 ```bash
@@ -49,21 +52,21 @@ This tool computes the intrinsic parameters of a camera using previously collect
 It outputs the resulting camera matrix and distortion coefficients and saves it to the calibration data folder.
 
 ### Example usage
-It accepts the same arguments and uses the same default data path as the data collection tool described above. For example:
+For `scene_front`, skip this step and use the factory intrinsics during extrinsic calibration.
 ```bash
 ros2 run aegis_utils calib_intrinsics -c tool_front_right
 ```
 
 ## Calibration of camera extrinsics
-This tool computes the extrinsic parameters of a camera using previously collected calibration images, TCP poses and the computed camera intrinsics.
+This tool uses calibration images, TCP poses and camera intrinsics. It looks for `<camera>_intrinsics.yaml` in the session folder first, then in `aegis_utils/config/`.
 
 For tool-mounted cameras, it outputs the resulting transformation matrix from the robot TCP frame to the camera frame.
 In the case of a scene camera, it outputs the transformation matrix from the robot base frame to the camera frame.
 The resulting transformation matrix is saved to the calibration data folder.
 
 ### Example usage
-It accepts the same arguments and uses the same default data path as the data collection tool described above. For example:
 ```bash
+ros2 run aegis_utils calib_extrinsics -c scene_front
 ros2 run aegis_utils calib_extrinsics -c tool_front_right
 ```
 

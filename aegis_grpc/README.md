@@ -101,11 +101,12 @@ The "ROS-getters" are implemented in the [`RobotReadServiceImpl`](./include/aegi
 | ---------------------------------------------------------- | ---------------------------------------------------- | ----- | ----------------------- | ------------------------------------------------------------------------------------------- |
 | `proto_aegis_grpc.v1.RobotReadService.GetAll`              | Get all available robot data.                        | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.robot_srvs.RobotObservation`](./proto_aegis_grpc/v1/robot_srvs.proto) |
 | `proto_aegis_grpc.v1.RobotReadService.GetRobotState`       | Get consolidated robot state (pose, joints, wrench). | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.robot_srvs.RobotState`](./proto_aegis_grpc/v1/robot_srvs.proto)       |
-| `proto_aegis_grpc.v1.RobotReadService.GetRobotVision`      | Get all camera images (scene, left, right).          | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.robot_srvs.RobotVision`](./proto_aegis_grpc/v1/robot_srvs.proto)      |
+| `proto_aegis_grpc.v1.RobotReadService.GetRobotVision`      | Get images from both scene and both tool cameras.    | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.robot_srvs.RobotVision`](./proto_aegis_grpc/v1/robot_srvs.proto)      |
 | `proto_aegis_grpc.v1.RobotReadService.GetJointStates`      | Get the joints' states.                              | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.sensor_msgs.JointState`](./proto_aegis_grpc/v1/sensor_msgs.proto)     |
 | `proto_aegis_grpc.v1.RobotReadService.GetTCPPose`          | Get the TCP pose.                                    | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.geometry_msgs.Pose`](./proto_aegis_grpc/v1/geometry_msgs.proto)       |
 | `proto_aegis_grpc.v1.RobotReadService.GetWrench`           | Read force/torque sensor.                            | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.geometry_msgs.Wrench`](./proto_aegis_grpc/v1/geometry_msgs.proto)     |
 | `proto_aegis_grpc.v1.RobotReadService.GetCameraSceneImage` | Get scene camera image.                              | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.sensor_msgs.Image`](./proto_aegis_grpc/v1/sensor_msgs.proto)          |
+| `proto_aegis_grpc.v1.RobotReadService.GetCameraSceneFrontImage` | Get the front scene camera image. | ✅ | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.sensor_msgs.Image`](./proto_aegis_grpc/v1/sensor_msgs.proto) |
 | `proto_aegis_grpc.v1.RobotReadService.GetCameraRightImage` | Get right tool camera image.                         | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.sensor_msgs.Image`](./proto_aegis_grpc/v1/sensor_msgs.proto)          |
 | `proto_aegis_grpc.v1.RobotReadService.GetCameraLeftImage`  | Get left tool camera image.                          | ✅     | `google.protobuf.Empty` | [`proto_aegis_grpc.v1.sensor_msgs.Image`](./proto_aegis_grpc/v1/sensor_msgs.proto)          |
 
@@ -264,6 +265,7 @@ There is no hardcoded parameters, everything can be modified via ROS:
 | `topic_wrench`         | `string` | `"/wrench"`                     | -     | Topic providing force/torque (F/T) data.         |
 | `topic_joints`         | `string` | `"/joint_states"`               | -     | Topic providing joint state data.                |
 | `topic_camera_scene`   | `string` | `"/cam_scene/rgb/image_rect"`   | -     | Camera scene image topic.                        |
+| `topic_camera_scene_front` | `string` | `"/cam_scene_front/rgb/image_rect"` | - | Front scene camera image topic. |
 | `topic_camera_right`   | `string` | `"/cam_tool_right/image_color"` | -     | Right tool camera image topic.                   |
 | `topic_camera_left`    | `string` | `"/cam_tool_left/image_color"`  | -     | Left tool camera image topic.                    |
 | `topics_history_depth` | `int`    | `1`                             | -     | The topics messages history (buffer) size.       |

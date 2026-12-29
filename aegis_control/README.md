@@ -45,6 +45,8 @@ aegis_control/
 | [start_drivers.launch.py](./launch/start_drivers.launch.py)                        | The main launch file to run the entire Aegis' `ros2_control` stack.                                                                                           |
 | [ur_driver.launch.py](./launch/ur_driver.launch.py)                                | Launches nodes from the [ur_robot_driver](https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver) to control the UR5e robot.                         |
 
+When `aegis_utils/config/scene_front_extrinsics.yaml` is available, the DepthAI launch publishes the static transform from `base_link` to `cam_scene_front_rgb_camera_optical_frame_cal`.
+
 ## Neural network
 For details on training and deploying YOLOv5 model on Luxonis cameras (DepthAI nodes), see the [tutorial](./docs/yolov5_tutorial.md).
 

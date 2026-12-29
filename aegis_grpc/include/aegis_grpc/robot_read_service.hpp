@@ -60,6 +60,10 @@ class RobotReadServiceImpl final : public proto_aegis_grpc::v1::RobotReadService
                                    const google::protobuf::Empty* request,
                                    proto_aegis_grpc::v1::Image* response) override;
 
+  grpc::Status GetCameraSceneFrontImage(grpc::ServerContext* context,
+                                        const google::protobuf::Empty* request,
+                                        proto_aegis_grpc::v1::Image* response) override;
+
   grpc::Status GetCameraRightImage(grpc::ServerContext* context,
                                    const google::protobuf::Empty* request,
                                    proto_aegis_grpc::v1::Image* response) override;
@@ -89,6 +93,7 @@ class RobotReadServiceImpl final : public proto_aegis_grpc::v1::RobotReadService
   void WrenchSubCb(const geometry_msgs::msg::WrenchStamped::SharedPtr msg);
   void JointStateSubCb(const sensor_msgs::msg::JointState::SharedPtr msg);
   void ImageSceneSubCb(const sensor_msgs::msg::Image::SharedPtr msg);
+  void ImageSceneFrontSubCb(const sensor_msgs::msg::Image::SharedPtr msg);
   void ImageRightSubCb(const sensor_msgs::msg::Image::SharedPtr msg);
   void ImageLeftSubCb(const sensor_msgs::msg::Image::SharedPtr msg);
 
@@ -112,6 +117,7 @@ class RobotReadServiceImpl final : public proto_aegis_grpc::v1::RobotReadService
   rclcpp::Subscription<geometry_msgs::msg::WrenchStamped>::SharedPtr wrench_sub_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_state_sub_;
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr image_scene_sub_;
+  rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr image_scene_front_sub_;
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr image_right_sub_;
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr image_left_sub_;
 
@@ -119,6 +125,7 @@ class RobotReadServiceImpl final : public proto_aegis_grpc::v1::RobotReadService
   geometry_msgs::msg::Wrench wrench_data_;
   sensor_msgs::msg::JointState joint_state_data_;
   sensor_msgs::msg::Image image_scene_data_;
+  sensor_msgs::msg::Image image_scene_front_data_;
   sensor_msgs::msg::Image image_right_data_;
   sensor_msgs::msg::Image image_left_data_;
 
@@ -126,6 +133,7 @@ class RobotReadServiceImpl final : public proto_aegis_grpc::v1::RobotReadService
   std::mutex wrench_mutex_;
   std::mutex joint_state_mutex_;
   std::mutex image_scene_mutex_;
+  std::mutex image_scene_front_mutex_;
   std::mutex image_right_mutex_;
   std::mutex image_left_mutex_;
 
@@ -133,6 +141,7 @@ class RobotReadServiceImpl final : public proto_aegis_grpc::v1::RobotReadService
   uint32_t target_img_height_;
 
   cv::Mat scene_resized_;
+  cv::Mat scene_front_resized_;
   cv::Mat right_resized_;
   cv::Mat left_resized_;
 

@@ -26,6 +26,7 @@ class ModalityGroup(StrEnum):
 
 class CameraName(StrEnum):
     CAMERA_SCENE = "scene"
+    CAMERA_SCENE_FRONT = "scene_front"
     CAMERA_TOOL_LEFT = "tool_left"
     CAMERA_TOOL_RIGHT = "tool_right"
 
@@ -236,6 +237,15 @@ class AegisRobotClient:
             self.logger.error(f"GetCameraSceneImage failed: {e}")
             raise
 
+    async def get_camera_scene_front_image(self) -> np.ndarray:
+        self._check_connected()
+        try:
+            vision = await self.read_stub.GetCameraSceneFrontImage(Empty())
+            return self._image_to_array(vision)
+        except grpc.RpcError as e:
+            self.logger.error(f"GetCameraSceneFrontImage failed: {e}")
+            raise
+
     async def get_camera_right_image(self) -> np.ndarray:
         self._check_connected()
         try:
@@ -260,6 +270,9 @@ class AegisRobotClient:
             vision = await self.read_stub.GetRobotVision(Empty())
             return {
                 CameraName.CAMERA_SCENE: self._image_to_array(vision.image_scene),
+                CameraName.CAMERA_SCENE_FRONT: self._image_to_array(
+                    vision.image_scene_front
+                ),
                 CameraName.CAMERA_TOOL_RIGHT: self._image_to_array(vision.image_right),
                 CameraName.CAMERA_TOOL_LEFT: self._image_to_array(vision.image_left),
             }
@@ -282,6 +295,9 @@ class AegisRobotClient:
                 ModalityGroup.VISION: {
                     CameraName.CAMERA_SCENE: self._image_to_array(
                         obs.robot_vision.image_scene
+                    ),
+                    CameraName.CAMERA_SCENE_FRONT: self._image_to_array(
+                        obs.robot_vision.image_scene_front
                     ),
                     CameraName.CAMERA_TOOL_RIGHT: self._image_to_array(
                         obs.robot_vision.image_right
