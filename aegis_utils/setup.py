@@ -17,7 +17,20 @@ setup(
                 "config/cam_tool_right.yaml",
                 "config/cam_tool_left.yaml",
                 "config/charuco_board.yaml",
+                "config/scene_extrinsics.yaml",
+                "config/scene_intrinsics.yaml",
             ],
+        ),
+        (
+            f"share/{package_name}/launch",
+            [
+                "launch/target_box_hologram.launch.py",
+                "launch/tee_goal_hologram.launch.py",
+            ],
+        ),
+        (
+            f"share/{package_name}/rviz",
+            ["rviz/target_box_hologram.rviz", "rviz/tee_goal_hologram.rviz"],
         ),
     ],
     install_requires=[
@@ -37,6 +50,8 @@ setup(
             "calib_intrinsics = aegis_utils.calib_intrinsics:main",
             "calib_extrinsics = aegis_utils.calib_extrinsics:main",
             "measure_camera_error = aegis_utils.measure_camera_error:main",
+            "target_box_hologram = aegis_utils.target_box_hologram:main",
+            "tee_goal_hologram = aegis_utils.tee_goal_hologram:main",
         ],
     },
 )
