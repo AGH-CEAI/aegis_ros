@@ -327,15 +327,17 @@ def declare_launch_arguments() -> list:
         description="Id of the camera. Used as node namespace.",
     )
 
+    # The user IDs stored in the cameras are the opposite of the URDF: the camera with the ID "basler_right"
+    # is mounted at the pose of the `cam_tool_left` link (+y of `robotiq_hande_end`), and the other way round.
     declare_device_user_id_left_cmd = DeclareLaunchArgument(
         "device_user_id_left",
-        default_value="basler_left",
+        default_value="basler_right",
         description="Device user id of the camera.",
     )
 
     declare_device_user_id_right_cmd = DeclareLaunchArgument(
         "device_user_id_right",
-        default_value="basler_right",
+        default_value="basler_left",
         description="Device user id of the camera.",
     )
 

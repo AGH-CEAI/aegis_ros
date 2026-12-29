@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+
+* [PR-157](https://github.com/AGH-CEAI/aegis_ros/pull/157) - Swapped the calibration files of `tool_left` and `tool_right`, so they follow the physical cameras after the fix of their names.
+
 ### Security
 
 ## [v202603091730]
