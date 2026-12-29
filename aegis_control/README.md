@@ -17,6 +17,7 @@ aegis_control/
 │         ├── update_rate.yaml
 │         └── ur_drivers.yaml
 ├── scripts
+│    ├── pylon_exposure_freezer.py
 │    ├── pylon_roi_setter.py
 │    └── pylon_white_balance_setter.py
 └── launch
@@ -36,6 +37,7 @@ aegis_control/
 | `config/controllers/*.yaml`                                                        | All `controller_manager` node's parameters, which are composed in the `start_drivers.launch.py` file.                                                         |
 | [`scripts/pylon_roi_setter.py`](./scripts/pylon_roi_setter.py)                     | Script-node included in launch to automatically setup the Pylon cameras ROI.                                                                                   |
 | [`scripts/pylon_white_balance_setter.py`](./scripts/pylon_white_balance_setter.py) | Script-node included in launch to automatically setup the Pylon cameras white balance.                                                                                   |
+| [`scripts/pylon_exposure_freezer.py`](./scripts/pylon_exposure_freezer.py)         | Script-node included in launch; fixes the exposure and gain once settled for the Pylon cameras with `brightness_continuous: false`. |
 | [depthai_cameras_driver.launch.py](./launch/depthai_cameras_driver.launch.py)      | Launches DepthAI nodes from the [depthai_ros_driver](https://github.com/luxonis/depthai-ros/tree/humble/depthai_ros_driver) to acquire data from the cameras. |
 | [ft_sensor_driver.launch.py](./launch/ft_sensor_driver.launch.py)                  | Launches the [ros2_net_ft_driver](https://github.com/AGH-CEAI/ros2_net_ft_driver) to control the Schunk FT AXIA80 sensor.                                     |
 | [gripper_driver.launch.py](./launch/gripper_driver.launch.py)                      | Launches the [robotiq_hande_driver](https://github.com/AGH-CEAI/robotiq_hande_driver) to control the Robotiq Hand-E gripper.                                  |

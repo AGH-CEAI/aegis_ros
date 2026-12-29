@@ -9,7 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-* Added the front scene camera and its calibrated static TF.
+* [PR-156](https://github.com/AGH-CEAI/aegis_ros/pull/156) -  Added the front scene camera and its calibrated static TF.
+* [PR-145](https://github.com/AGH-CEAI/aegis_ros/pull/145) - Admittance control chain `admittance_jtc` -> `admittance_controller` (config `admittance.yaml`).
+* [PR-149](https://github.com/AGH-CEAI/aegis_ros/pull/149) - Added tool payload setter via YAML config.
+* [PR-147](https://github.com/AGH-CEAI/aegis_ros/pull/147) - `ft_mock_injector` controller (mock hardware only) for injecting test wrenches into the mock F/T sensor.
 * [PR-129](https://github.com/AGH-CEAI/aegis_ros/pull/129) - Added `wled_service.launch.py` launch description
 * [PR-129](https://github.com/AGH-CEAI/aegis_ros/pull/129) - Added `scenes.yaml` to `config/wled` folder
 * [PR-127](https://github.com/AGH-CEAI/aegis_ros/pull/127) - Added launch file for starting only the camera drivers.
@@ -17,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* [PR-152](https://github.com/AGH-CEAI/aegis_ros/pull/152) - Switched Basler tool cameras (`cam_tool_left`, `cam_tool_right`) in `pylon_cameras.yaml` from continuous auto white balance and continuous auto brightness (`white_balance_auto: 2`, `brightness_continuous: true`) to one-shot startup calibration (`white_balance_auto: 1`, `brightness_continuous: false`).
 * [PR-130](https://github.com/AGH-CEAI/aegis_ros/pull/130) - New ruff formatting.
 * [PR-127](https://github.com/AGH-CEAI/aegis_ros/pull/127) - Camera drivers can now be skipped in `start_drivers.launch.py` via the `disable_cameras` argument.
 
@@ -25,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+* Basler tool cameras: `brightness_continuous: false` takes effect. The driver kept the auto exposure and gain running anyway; `pylon_exposure_freezer.py` fixes them once they settle after the start.
+* [PR-152](https://github.com/AGH-CEAI/aegis_ros/pull/152) - Fixed `pylon_white_balance_setter.py` ignoring `white_balance_auto` from `pylon_cameras.yaml` (missing `ros__parameters` nesting lookup) and always falling back to `CONTINUOUS (2)`.
 * [PR-136](https://github.com/AGH-CEAI/aegis_ros/pull/136) - Renamed the F/T sensor broadcaster back to `axia_fts_sensor` (was clashing with the UR driver's built-in `tcp_fts_sensor`) so both sensors work side by side, and pointed its frame at `tool_mount_link`, where the force is actually sensed.
 * [PR-137](https://github.com/AGH-CEAI/aegis_ros/pull/137) - New UR dashboard client (2.14.0) workaround.
 * [PR-126](https://github.com/AGH-CEAI/aegis_ros/pull/126) - Fixed frame drops on the DepthAI rectified image by enabling intra-process comms and a multithreaded component container.

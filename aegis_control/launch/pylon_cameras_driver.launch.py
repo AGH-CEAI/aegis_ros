@@ -169,6 +169,11 @@ def launch_nodes(context: LaunchContext):
         camera_names=f"{node_name_left_str},{node_name_right_str}",
     )
 
+    exposure_freezer_node = create_exposure_freezer_node(
+        config_file=config_file,
+        camera_names=f"{node_name_left_str},{node_name_right_str}",
+    )
+
     return [
         node_camera_left,
         node_camera_right,
@@ -177,6 +182,7 @@ def launch_nodes(context: LaunchContext):
         static_tf_tool_left_node,
         roi_setter_node,
         white_balance_setter_node,
+        exposure_freezer_node,
     ]
 
 
@@ -268,6 +274,23 @@ def create_white_balance_setter_node(
         package="aegis_control",
         executable="pylon_white_balance_setter.py",
         name="pylon_white_balance_setter",
+        output="screen",
+        parameters=[
+            {
+                "config_file": config_file,
+                "camera_names": camera_names,
+            }
+        ],
+    )
+
+
+def create_exposure_freezer_node(
+    config_file: LaunchConfiguration, camera_names: LaunchConfiguration
+) -> Node:
+    return Node(
+        package="aegis_control",
+        executable="pylon_exposure_freezer.py",
+        name="pylon_exposure_freezer",
         output="screen",
         parameters=[
             {

@@ -40,7 +40,7 @@ cam_tool_left:
     shutter_mode: "global"
 
     # Camera white balance auto
-    white_balance_auto: 2 # 0 - off, 1 - once, 2 - continuous
+    white_balance_auto: 1 # 0 - off, 1 - once, 2 - continuous
 
     ##########################################################################
     ######################## Image Intensity Settings ########################
@@ -82,7 +82,7 @@ cam_tool_left:
     #  trying to adapt to changing light conditions. This is only possible for
     #  values in the possible auto range of the pylon API which is e.g., [50 - 205]
     #  for acA2500-14um and acA1920-40gm
-    brightness_continuous: true
+    brightness_continuous: false
 
     #  Only relevant, if 'brightness' is set:
     #  If the camera should try to reach and / or keep the brightness, hence
@@ -143,13 +143,13 @@ cam_tool_right:
 
     frame_rate: 25.0
     shutter_mode: "global"
-    white_balance_auto: 2
+    white_balance_auto: 1
 
     exposure: 1000.0
     # gain: 0.5
     # gamma: 1.0
     brightness: 25
-    brightness_continuous: true
+    brightness_continuous: false
     # exposure_auto: true
     # gain_auto: true
     # exposure_search_timeout: 5.0

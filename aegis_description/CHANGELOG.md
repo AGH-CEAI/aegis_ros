@@ -9,11 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* [PR-145](https://github.com/AGH-CEAI/aegis_ros/pull/145) - Added "publish_frequency" parameter to launch.
+* [PR-149](https://github.com/AGH-CEAI/aegis_ros/pull/149) - Added `config/ur5e/payload.yaml` definition for mass and center of gravity to use with `aegis_control`'s ur_payload_setter.
+* [PR-147](https://github.com/AGH-CEAI/aegis_ros/pull/147) - Mock `ros2_control` block for the FT-AXIA80 sensor (`axia_fts_sensor` + `diagnostic` GPIO) when `mock_hardware` is enabled.
 * [PR-131](https://github.com/AGH-CEAI/aegis_ros/pull/131) - LED lighting supports to the cell.
 * [PR-95](https://github.com/AGH-CEAI/aegis_ros/pull/118) - Added cell adapter.
 
 ### Changed
 
+* [PR-148](https://github.com/AGH-CEAI/aegis_ros/pull/148) - Removed 90deg rotation from "adapter_from_sensor" (it was moved into the `AGH-CEAI/ros2_net_ft_driver` fork).
+* [PR-144](https://github.com/AGH-CEAI/aegis_ros/pull/144) - Updated UR URDF files to incorporate new `ur_robot_driver` arguments.
 * [PR-143](https://github.com/AGH-CEAI/aegis_ros/pull/143) - Limited UR's pan joint to `[-90, 90]` degrees.
 * [PR-140](https://github.com/AGH-CEAI/aegis_ros/pull/140) - Unified the order of `visual`, `collision` and `inertial` blocks across the description.
 * [PR-135](https://github.com/AGH-CEAI/aegis_ros/pull/135) - Changed launch param `disable_leds` to `model_disable_cell_led_supports`.

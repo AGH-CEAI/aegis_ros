@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-* Added joint position recording and eye-to-hand calibration for the front scene camera.
+* [PR-156](https://github.com/AGH-CEAI/aegis_ros/pull/156) - Added joint position recording and eye-to-hand calibration for the front scene camera.
+* [PR-146](https://github.com/AGH-CEAI/aegis_ros/pull/146) - Tee form T-Pusher ArUco scripts.
+* [PR-146](https://github.com/AGH-CEAI/aegis_ros/pull/146) - Admittance calibration scripts.
 
 ### Changed
 
