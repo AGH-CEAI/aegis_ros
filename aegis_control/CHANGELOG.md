@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+* Basler tool cameras: `brightness_continuous: false` takes effect. The driver kept the auto exposure and gain running anyway; `pylon_exposure_freezer.py` fixes them once they settle after the start.
 * [PR-152](https://github.com/AGH-CEAI/aegis_ros/pull/152) - Fixed `pylon_white_balance_setter.py` ignoring `white_balance_auto` from `pylon_cameras.yaml` (missing `ros__parameters` nesting lookup) and always falling back to `CONTINUOUS (2)`.
 * [PR-136](https://github.com/AGH-CEAI/aegis_ros/pull/136) - Renamed the F/T sensor broadcaster back to `axia_fts_sensor` (was clashing with the UR driver's built-in `tcp_fts_sensor`) so both sensors work side by side, and pointed its frame at `tool_mount_link`, where the force is actually sensed.
 * [PR-137](https://github.com/AGH-CEAI/aegis_ros/pull/137) - New UR dashboard client (2.14.0) workaround.
