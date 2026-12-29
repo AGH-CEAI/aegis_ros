@@ -21,8 +21,17 @@ setup(
                 "config/scene_intrinsics.yaml",
             ],
         ),
-        (f"share/{package_name}/launch", ["launch/target_box_hologram.launch.py"]),
-        (f"share/{package_name}/rviz", ["rviz/target_box_hologram.rviz"]),
+        (
+            f"share/{package_name}/launch",
+            [
+                "launch/target_box_hologram.launch.py",
+                "launch/tee_goal_hologram.launch.py",
+            ],
+        ),
+        (
+            f"share/{package_name}/rviz",
+            ["rviz/target_box_hologram.rviz", "rviz/tee_goal_hologram.rviz"],
+        ),
     ],
     install_requires=[
         "opencv-python",
@@ -42,6 +51,7 @@ setup(
             "calib_extrinsics = aegis_utils.calib_extrinsics:main",
             "measure_camera_error = aegis_utils.measure_camera_error:main",
             "target_box_hologram = aegis_utils.target_box_hologram:main",
+            "tee_goal_hologram = aegis_utils.tee_goal_hologram:main",
         ],
     },
 )

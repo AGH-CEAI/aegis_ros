@@ -116,6 +116,17 @@ With `eval.py --control=ros --target-seeds ...` (aegis_gym) the target changes b
 
 Directions (`up`, `down`, `left`, `right`) are those of the image: down is away from the robot base (+x), right is +y.
 
+## Placing the T-Pusher goal marker
+Draws the outline of the `PushTEnv` goal (the T at x 0.47 m, y 0, yaw 0 in `base_link`) on the scene camera image, measures the red marker (T 20 x 20 cm, 5 cm wide) lying on the table and tells the operator how to move it. The outline turns green within 3 mm and 1 deg (`tolerance_mm`, `tolerance_deg`). The robot is not moved; the marker may be partly hidden (up to 40 % of its area).
+
+```bash
+ros2 launch aegis_utils tee_goal_hologram.launch.py              # with RViz; needs the cameras driver
+ros2 launch aegis_utils tee_goal_hologram.launch.py goal_x:=0.45 goal_y:=0.05 goal_yaw_deg:=30.0
+ros2 param set /tee_goal_hologram goal_yaw_deg 90.0              # another goal, while it runs
+```
+
+Directions as above: down is +x, right is +y.
+
 ## Calibration results
 For now, the YAML files containing intrinsic and extrinsic calibration results for each of the cameras are located in:
 
