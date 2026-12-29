@@ -1,5 +1,5 @@
 import argparse
-import glob
+from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -75,11 +75,16 @@ def parse_args() -> argparse.Namespace:
 
 
 def get_latest_folder(base_path: Path, camera: str) -> Path | None:
-    folders = glob.glob(str(base_path / f"{camera}_*"))
-    if not folders:
-        return None
-    latest_folder = max(folders)
-    return Path(latest_folder)
+    folders = []
+    for path in base_path.glob(f"{camera}_??-??-??_??-??-??"):
+        if not path.is_dir():
+            continue
+        try:
+            datetime.strptime(path.name.removeprefix(f"{camera}_"), "%y-%m-%d_%H-%M-%S")
+        except ValueError:
+            continue  # Ignore directories without a valid session timestamp.
+        folders.append(path)
+    return max(folders, default=None)
 
 
 def calibrate_intrinsics(
