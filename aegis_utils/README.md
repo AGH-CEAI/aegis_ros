@@ -103,6 +103,19 @@ For example:
 ros2 run aegis_utils measure_camera_error -r ~/Documents/error_data -d ~/Documents/camera_data -t 0.00077 0.00053 0.26455
 ```
 
+## Placing the `ReacherEnv` target box
+Draws the outline of the requested box pose on the scene camera image, measures the red box (3 x 8 x 6 cm) in the same image and tells the operator how to move it. The outline turns green within 3 mm and 2 deg (`tolerance_mm`, `tolerance_deg`).
+
+```bash
+ros2 launch aegis_utils target_box_hologram.launch.py          # with RViz; needs the cameras driver
+ros2 service call /target_box_hologram/next std_srvs/srv/Trigger  # the next seed, by hand
+ros2 param set /target_box_hologram seed 7
+```
+
+With `eval.py --control=ros --target-seeds ...` (aegis_gym) the target changes by itself (UDP port 5603). The pose of a seed is the one of `ReacherEnv.reset_seeded([seed])`.
+
+Directions (`up`, `down`, `left`, `right`) are those of the image: down is away from the robot base (+x), right is +y.
+
 ## Calibration results
 For now, the YAML files containing intrinsic and extrinsic calibration results for each of the cameras are located in:
 
