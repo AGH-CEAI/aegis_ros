@@ -12,6 +12,7 @@ service RobotReadService {
   rpc GetWrench(google.protobuf.Empty) returns (Wrench);
   rpc GetJointStates(google.protobuf.Empty) returns (JointState);
   rpc GetCameraSceneImage(google.protobuf.Empty) returns (Image);
+  rpc GetCameraSceneFrontImage(google.protobuf.Empty) returns (Image);
   rpc GetCameraRightImage(google.protobuf.Empty) returns (Image);
   rpc GetCameraLeftImage(google.protobuf.Empty) returns (Image);
   rpc GetRobotState(google.protobuf.Empty) returns (RobotState);
@@ -29,6 +30,7 @@ message RobotVision {
   Image image_scene = 1;
   Image image_right = 2;
   Image image_left = 3;
+  Image image_scene_front = 4;
 }
 
 message RobotObservation {

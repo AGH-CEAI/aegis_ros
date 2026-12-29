@@ -12,6 +12,8 @@ RobotReadServiceImpl::RobotReadServiceImpl(std::shared_ptr<rclcpp::Node> node)
   DeclareROSParameter("topic_joints", std::string("/joint_states"), "[str] Init; Sub: topic with the joint states.");
   DeclareROSParameter("topic_camera_scene", std::string("/cam_scene/rgb/image_rect"),
                       "[str] Init; Sub: Camera scene image topic.");
+  DeclareROSParameter("topic_camera_scene_front", std::string("/cam_scene_front/rgb/image_rect"),
+                      "[str] Init; Sub: Front scene camera image topic.");
   DeclareROSParameter("topic_camera_right", std::string("/cam_tool_right/image_color"),
                       "[str] Init; Sub: Camera scene image topic.");
   DeclareROSParameter("topic_camera_left", std::string("/cam_tool_left/image_color"),
@@ -33,6 +35,10 @@ RobotReadServiceImpl::RobotReadServiceImpl(std::shared_ptr<rclcpp::Node> node)
   image_scene_sub_ = node_->create_subscription<sensor_msgs::msg::Image>(
       node_->get_parameter("topic_camera_scene").as_string(), node_->get_parameter("topics_history_depth").as_int(),
       std::bind(&RobotReadServiceImpl::ImageSceneSubCb, this, std::placeholders::_1));
+  image_scene_front_sub_ = node_->create_subscription<sensor_msgs::msg::Image>(
+      node_->get_parameter("topic_camera_scene_front").as_string(),
+      node_->get_parameter("topics_history_depth").as_int(),
+      std::bind(&RobotReadServiceImpl::ImageSceneFrontSubCb, this, std::placeholders::_1));
   image_right_sub_ = node_->create_subscription<sensor_msgs::msg::Image>(
       node_->get_parameter("topic_camera_right").as_string(), node_->get_parameter("topics_history_depth").as_int(),
       std::bind(&RobotReadServiceImpl::ImageRightSubCb, this, std::placeholders::_1));
@@ -73,6 +79,11 @@ void RobotReadServiceImpl::JointStateSubCb(const sensor_msgs::msg::JointState::S
 void RobotReadServiceImpl::ImageSceneSubCb(const sensor_msgs::msg::Image::SharedPtr msg) {
   std::lock_guard<std::mutex> lock(image_scene_mutex_);
   image_scene_data_ = *msg;
+}
+
+void RobotReadServiceImpl::ImageSceneFrontSubCb(const sensor_msgs::msg::Image::SharedPtr msg) {
+  std::lock_guard<std::mutex> lock(image_scene_front_mutex_);
+  image_scene_front_data_ = *msg;
 }
 
 void RobotReadServiceImpl::ImageRightSubCb(const sensor_msgs::msg::Image::SharedPtr msg) {
@@ -134,6 +145,23 @@ grpc::Status RobotReadServiceImpl::GetCameraSceneImage(grpc::ServerContext* cont
   return grpc::Status::OK;
 }
 
+grpc::Status RobotReadServiceImpl::GetCameraSceneFrontImage(grpc::ServerContext* context,
+                                                            const google::protobuf::Empty* request,
+                                                            proto_aegis_grpc::v1::Image* response) {
+  (void)context;
+  (void)request;
+
+  std::lock_guard<std::mutex> lock(image_scene_front_mutex_);
+
+  if (image_scene_front_data_.data.empty()) {
+    return grpc::Status(grpc::StatusCode::UNAVAILABLE, "Front scene camera image is not available yet.");
+  }
+
+  FillProtoImage(image_scene_front_data_, response, scene_front_resized_);
+
+  return grpc::Status::OK;
+}
+
 grpc::Status RobotReadServiceImpl::GetCameraRightImage(grpc::ServerContext* context,
                                                        const google::protobuf::Empty* request,
                                                        proto_aegis_grpc::v1::Image* response) {
@@ -191,6 +219,13 @@ grpc::Status RobotReadServiceImpl::GetRobotVision(grpc::ServerContext* context,
     FillProtoImage(image_scene_data_, response->mutable_image_scene(), scene_resized_);
   }
   {
+    std::lock_guard<std::mutex> lock(image_scene_front_mutex_);
+
+    if (!image_scene_front_data_.data.empty()) {
+      FillProtoImage(image_scene_front_data_, response->mutable_image_scene_front(), scene_front_resized_);
+    }
+  }
+  {
     std::lock_guard<std::mutex> lock(image_right_mutex_);
     FillProtoImage(image_right_data_, response->mutable_image_right(), right_resized_);
   }
@@ -222,6 +257,14 @@ grpc::Status RobotReadServiceImpl::GetAll(grpc::ServerContext* context,
   {
     std::lock_guard<std::mutex> lock(image_scene_mutex_);
     FillProtoImage(image_scene_data_, response->mutable_robot_vision()->mutable_image_scene(), scene_resized_);
+  }
+  {
+    std::lock_guard<std::mutex> lock(image_scene_front_mutex_);
+
+    if (!image_scene_front_data_.data.empty()) {
+      FillProtoImage(image_scene_front_data_, response->mutable_robot_vision()->mutable_image_scene_front(),
+                     scene_front_resized_);
+    }
   }
   {
     std::lock_guard<std::mutex> lock(image_right_mutex_);
