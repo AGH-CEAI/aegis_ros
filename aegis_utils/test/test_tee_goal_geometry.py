@@ -8,6 +8,7 @@ from aegis_utils.tee_goal_geometry import (
     TEE_OUTLINE,
     angle_difference,
     fit_tee,
+    table_window,
     tee_pixels,
 )
 
@@ -72,3 +73,10 @@ def test_no_marker():
 def test_the_outline_is_the_tee_of_the_env():
     assert cv2.contourArea(TEE_OUTLINE.astype(np.float32)) == pytest.approx(0.0175)
     assert np.ptp(TEE_OUTLINE, axis=0).tolist() == pytest.approx([0.2, 0.2])
+
+
+def test_table_window_is_inside_the_image_and_contains_the_goal():
+    (left, top), (right, bottom) = table_window(TABLE_Z, CAM, (704, 704))
+    assert 0 <= left < right <= 704 and 0 <= top < bottom <= 704
+    px = tee_pixels(GOAL, TABLE_Z, CAM)
+    assert (px > (left, top)).all() and (px < (right, bottom)).all()

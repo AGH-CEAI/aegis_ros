@@ -71,6 +71,16 @@ def top_view(mask: np.ndarray, table_z: float, cam: Camera) -> np.ndarray:
     )
 
 
+def table_window(table_z: float, cam: Camera, size) -> np.ndarray:
+    """[[left, top], [right, bottom]] pixels of the area of `top_view()`, within the image of `size` (width, height)."""
+    corners = [
+        (x, y) for x in (VIEW_MIN[0], VIEW_MAX[0]) for y in (VIEW_MIN[1], VIEW_MAX[1])
+    ]
+    px = project(np.c_[corners, np.full(4, table_z)], cam)
+    window = np.round([px.min(axis=0), px.max(axis=0)])
+    return np.clip(window, 0, size).astype(int)
+
+
 def _to_view(xy: np.ndarray) -> np.ndarray:
     """[N, 2] base frame points -> (column, row) of the top view."""
     return ((xy - VIEW_MIN) / RESOLUTION)[:, ::-1]

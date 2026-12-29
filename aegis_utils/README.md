@@ -123,7 +123,10 @@ Draws the outline of the `PushTEnv` goal (the T at x 0.47 m, y 0, yaw 0 in `base
 ros2 launch aegis_utils tee_goal_hologram.launch.py              # with RViz; needs the cameras driver
 ros2 launch aegis_utils tee_goal_hologram.launch.py goal_x:=0.45 goal_y:=0.05 goal_yaw_deg:=30.0
 ros2 param set /tee_goal_hologram goal_yaw_deg 90.0              # another goal, while it runs
+ros2 param set /tee_goal_hologram show_start true                # also where to put the T before an episode
 ```
+
+With `show_start` the cyan outline is the top face of a 4 cm high T (`tee_height`) at `start_x`, `start_y`, `start_yaw_deg`: align the upper edges of the T with it. The red marker is still compared with the goal.
 
 Directions as above: down is +x, right is +y.
 

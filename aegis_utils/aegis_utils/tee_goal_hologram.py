@@ -2,8 +2,9 @@
 Shows the operator where to put the red goal marker of the `PushTEnv` (T-Pusher), and how far off it is.
 
 Draws the outline of the goal T, at (`goal_x`, `goal_y`, `goal_yaw_deg`) of the robot base frame, on the scene
-camera image, measures the red marker lying on the table in the same image and prints the correction. RViz gets
-the drawn image, enlarged around the goal, and the goal as a marker. The robot is not moved.
+camera image, measures the red marker lying on the table in the same image and prints the correction. With
+`show_start` it also draws where to put the T itself before an episode. RViz gets the drawn image of the table and
+the goal as a marker. The robot is not moved.
 """
 
 import math
@@ -28,12 +29,15 @@ from aegis_utils.target_box_geometry import Camera, PlanarPose, cropped_intrinsi
 from aegis_utils.tee_goal_geometry import (
     angle_difference,
     fit_tee,
+    table_window,
     tee_outline,
     tee_pixels,
 )
 
 GREEN, YELLOW, RED, WHITE = (0, 220, 0), (0, 220, 255), (0, 0, 255), (255, 255, 255)
+CYAN = (255, 255, 0)
 GOAL_PARAMETERS = ("goal_x", "goal_y", "goal_yaw_deg")
+START_PARAMETERS = ("start_x", "start_y", "start_yaw_deg")
 
 
 class TeeGoalHologram(Node):
@@ -63,6 +67,13 @@ class TeeGoalHologram(Node):
         self._tol_pos = p("tolerance_mm", 3.0).value * 1e-3
         self._tol_yaw = math.radians(p("tolerance_deg", 1.0).value)
         self._view_height = p("view_height", 900).value  # [px] of the enlarged view
+        self._show_start = p("show_start", False).value
+        start = [
+            float(p(n, v).value)
+            for n, v in zip(START_PARAMETERS, (0.543, -0.116, 184.0))
+        ]
+        self._start = PlanarPose(start[0], start[1], math.radians(start[2]))
+        self._tee_height = p("tee_height", 0.04).value
 
         self._bridge = CvBridge()
         self._maps: tuple[np.ndarray, np.ndarray] | None = None
@@ -87,15 +98,19 @@ class TeeGoalHologram(Node):
         self._marker_pub.publish(self._markers())
 
     def _on_parameters(self, params) -> SetParametersResult:
-        goal = [self._goal.x, self._goal.y, math.degrees(self._goal.yaw)]
-        changed = False
-        for param in params:
-            if param.name in GOAL_PARAMETERS:
-                goal[GOAL_PARAMETERS.index(param.name)] = float(param.value)
-                changed = True
-        if changed:
-            self._set_goal(goal)
+        new = {param.name: param.value for param in params}
+        self._show_start = new.get("show_start", self._show_start)
+        self._start = self._changed_pose(self._start, START_PARAMETERS, new)
+        goal = self._changed_pose(self._goal, GOAL_PARAMETERS, new)
+        if goal != self._goal:
+            self._set_goal([goal.x, goal.y, math.degrees(goal.yaw)])
         return SetParametersResult(successful=True)
+
+    @staticmethod
+    def _changed_pose(pose: PlanarPose, names, new: dict) -> PlanarPose:
+        x, y, yaw_deg = names
+        yaw = math.radians(new[yaw_deg]) if yaw_deg in new else pose.yaw
+        return PlanarPose(new.get(x, pose.x), new.get(y, pose.y), yaw)
 
     def _undistort(self, img: np.ndarray) -> np.ndarray:
         size = (img.shape[1], img.shape[0])
@@ -105,6 +120,7 @@ class TeeGoalHologram(Node):
                 K, self._distortion, None, K, size, cv2.CV_32FC1
             )
             self._camera = Camera(K, self._T_base_cam)
+            self._window = table_window(self._table_z, self._camera, size)
         return cv2.remap(img, *self._maps, cv2.INTER_LINEAR)
 
     def _markers(self) -> MarkerArray:
@@ -140,7 +156,8 @@ class TeeGoalHologram(Node):
         img = self._undistort(self._bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8"))
         measured, problem = self._measure(img)
         if measured is None:
-            color, lines = RED, [problem]
+            # the T at its start may cover the marker
+            color, lines = WHITE if self._show_start else RED, [problem]
         else:
             self._publish_measured(measured, msg)
             dx, dy = self._goal.x - measured.x, self._goal.y - measured.y
@@ -151,7 +168,7 @@ class TeeGoalHologram(Node):
             right = f"{1e3 * abs(dy):.0f} mm {'right' if dy > 0 else 'left'}"
             turn = "counterclockwise" if dyaw > 0 else "clockwise"
             lines = [
-                "OK" if ok else "MOVE THE RED MARKER",
+                "MARKER OK" if ok else "MOVE THE RED MARKER",
                 f"{down}, {right}",
                 f"turn {math.degrees(abs(dyaw)):.1f} deg {turn}",
             ]
@@ -172,37 +189,34 @@ class TeeGoalHologram(Node):
         self._measured_pub.publish(out)
 
     def _draw(self, img, measured, color, lines) -> np.ndarray:
-        """The part of the image around the goal and the marker, enlarged, with the outlines."""
-        goal_px = tee_pixels(self._goal, self._table_z, self._camera)
-        now_px = None
-        if measured is not None:
-            now_px = tee_pixels(measured, self._table_z, self._camera)
-        shown = goal_px if now_px is None else np.vstack([goal_px, now_px])
-        size = np.array([img.shape[1], img.shape[0]])
-        # in steps of 20 px, so the view doesn't shake with the measurement noise
-        lo = np.clip(np.floor(shown.min(axis=0) / 20 - 2) * 20, 0, size).astype(int)
-        hi = np.clip(np.ceil(shown.max(axis=0) / 20 + 2) * 20, 0, size).astype(int)
-        scale = self._view_height / (hi[1] - lo[1])
+        """The table, enlarged, with the outlines. The view is fixed: it doesn't follow the marker."""
+        (left, top), (right, bottom) = self._window
+        scale = self._view_height / (bottom - top)
         view = cv2.resize(
-            img[lo[1] : hi[1], lo[0] : hi[0]],
+            img[top:bottom, left:right],
             None,
             fx=scale,
             fy=scale,
             interpolation=cv2.INTER_CUBIC,
         )
 
-        def polygon(px, c, width):
-            points = np.round((px - lo + 0.5) * scale - 0.5).astype(np.int32)
+        def outline(pose, z, c, width):
+            px = tee_pixels(pose, z, self._camera)
+            points = np.round((px - (left, top) + 0.5) * scale - 0.5).astype(np.int32)
             cv2.polylines(view, [points], True, c, width, cv2.LINE_AA)
 
-        polygon(goal_px, color, 2)
-        if now_px is not None:
-            polygon(now_px, WHITE, 1)
-        for i, line in enumerate(lines):
-            for c, width in (((0, 0, 0), 6), (color, 2)):
+        outline(self._goal, self._table_z, color, 2)
+        if measured is not None:
+            outline(measured, self._table_z, WHITE, 1)
+        texts = [(line, color) for line in lines]
+        if self._show_start:
+            outline(self._start, self._table_z + self._tee_height, CYAN, 2)
+            texts.append(("start: top edges of the T on the cyan outline", CYAN))
+        for i, (text, text_color) in enumerate(texts):
+            for c, width in (((0, 0, 0), 6), (text_color, 2)):
                 cv2.putText(
                     view,
-                    line,
+                    text,
                     (12, 34 + 34 * i),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.95,
