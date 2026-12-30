@@ -37,6 +37,7 @@ If discovery doesn't work across subnets/VLANs, check multicast isn't blocked, o
 No `/etc/hosts` entries needed for cameras:
 
 - **Basler** ([pylon_cameras.yaml](../aegis_control/config/cameras/pylon_cameras.yaml)): identified by `device_user_id`.
+  The IDs stored in the cameras are the opposite of the URDF names: `basler_right` is `cam_tool_left` and `basler_left` is `cam_tool_right`.
   Static IP is configured once per camera via the Pylon IP Configurator (see main [README](../README.md#driver-installation---basler-cameras-manually)).
 - **Luxonis** ([depthai_cameras.yaml](../aegis_control/config/cameras/depthai_cameras.yaml)): PoE-powered, but identified by its MxID (the `i_mx_id` parameter), not IP.
 
